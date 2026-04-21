@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Boss Fight</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #c9a84c;
+    --gold-light: #f0d080;
+    --gold-dark: #7a5c1e;
+    --purple-deep: #0d0614;
+    --purple-dark: #150d22;
+    --purple-mid: #2a1550;
+    --purple-bright: #5a2d9e;
+    --purple-glow: #7b3fe4;
+    --crimson: #8b0000;
+    --crimson-bright: #cc2222;
+    --green-hp: #3ddc84;
+    --blue-sp: #5599ff;
+    --text-light: #f0e6d3;
+    --text-dim: #a89070;
+    --shadow-gold: 0 0 20px rgba(201,168,76,0.4);
+    --shadow-purple: 0 0 30px rgba(123,63,228,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--purple-deep);
+    color: var(--text-light);
+    font-family: 'IM Fell English', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(90,45,158,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(201,168,76,0.07) 0%, transparent 50%),
+      radial-gradient(ellipse at 60% 80%, rgba(90,45,158,0.1) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Animated stars background */
+  .stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .stars::before, .stars::after {
+    content: '';
+    position: absolute;
+    width: 2px; height: 2px;
+    background: white;
+    border-radius: 50%;
+    box-shadow:
+      120px 40px rgba(255,255,255,0.4),
+      340px 100px rgba(201,168,76,0.5),
+      80px 200px rgba(255,255,255,0.3),
+      500px 60px rgba(255,255,255,0.4),
+      650px 150px rgba(201,168,76,0.3),
+      200px 300px rgba(255,255,255,0.2),
+      750px 250px rgba(255,255,255,0.5),
+      900px 80px rgba(201,168,76,0.4),
+      50px 380px rgba(255,255,255,0.3),
+      1000px 200px rgba(255,255,255,0.2),
+      300px 450px rgba(201,168,76,0.3),
+      700px 400px rgba(255,255,255,0.4),
+      1100px 300px rgba(255,255,255,0.3),
+      150px 500px rgba(201,168,76,0.2),
+      850px 500px rgba(255,255,255,0.3);
+    animation: twinkle 4s infinite alternate;
+  }
+  .stars::after {
+    width: 1px; height: 1px;
+    box-shadow:
+      220px 80px rgba(255,255,255,0.3),
+      440px 180px rgba(201,168,76,0.4),
+      600px 320px rgba(255,255,255,0.2),
+      780px 50px rgba(255,255,255,0.3),
+      30px 450px rgba(201,168,76,0.2),
+      970px 420px rgba(255,255,255,0.4),
+      550px 480px rgba(201,168,76,0.3),
+      400px 350px rgba(255,255,255,0.2),
+      1050px 150px rgba(255,255,255,0.3),
+      680px 280px rgba(201,168,76,0.2);
+    animation-delay: 2s;
+    animation-duration: 6s;
+  }
+  @keyframes twinkle { from { opacity: 0.4; } to { opacity: 1; } }
+
+  /* ===== SCREENS ===== */
+  .screen {
+    position: relative;
+    z-index: 1;
+    display: none;
+    min-height: 100vh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .screen.active { display: flex; }
+
+  /* ===== TITLE SCREEN ===== */
+  #title-screen {
+    text-align: center;
+    gap: 30px;
+  }
+
+  .title-emblem {
+    font-size: clamp(60px, 12vw, 120px);
+    line-height: 1;
+    margin-bottom: 10px;
+    filter: drop-shadow(0 0 20px rgba(201,168,76,0.6));
+    animation: pulse-glow 3s infinite alternate;
+  }
+  @keyframes pulse-glow {
+    from { filter: drop-shadow(0 0 10px rgba(201,168,76,0.4)); }
+    to { filter: drop-shadow(0 0 30px rgba(201,168,76,0.8)); }
+  }
+
+  .game-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(24px, 6vw, 52px);
+    font-weight: 900;
+    background: linear-gradient(180deg, #f0d080 0%, #c9a84c 40%, #7a5c1e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    letter-spacing: 4px;
+    line-height: 1.2;
+  }
+
+  .game-subtitle {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(11px, 2.5vw, 16px);
+    color: var(--gold);
+    letter-spacing: 8px;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+
+  .ornament {
+    color: var(--gold);
+    font-size: clamp(16px, 3vw, 24px);
+    opacity: 0.6;
+    letter-spacing: 12px;
+  }
+
+  .boss-select-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    max-width: 600px;
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .boss-card {
+    background: linear-gradient(135deg, rgba(42,21,80,0.9) 0%, rgba(21,13,34,0.95) 100%);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 12px;
+    padding: 20px 16px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+  }
+  .boss-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(201,168,76,0.05) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .boss-card:hover::before { opacity: 1; }
+  .boss-card:hover {
+    border-color: var(--gold);
+    box-shadow: var(--shadow-gold), inset 0 0 20px rgba(201,168,76,0.05);
+    transform: translateY(-2px);
+  }
+  .boss-card.locked {
+    opacity: 0.4;
+    cursor: not-allowed;
+    filter: grayscale(0.5);
+  }
+  .boss-card.locked:hover { transform: none; box-shadow: none; border-color: rgba(201,168,76,0.3); }
+  .boss-card.locked:hover::before { opacity: 0; }
+
+  .boss-avatar {
+    font-size: 48px;
+    display: block;
+    margin-bottom: 8px;
+    filter: drop-shadow(0 0 8px rgba(201,168,76,0.4));
+  }
+  .boss-name {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(13px, 2.5vw, 16px);
+    font-weight: 700;
+    color: var(--gold-light);
+    margin-bottom: 4px;
+  }
+  .boss-year {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+  .boss-lock-icon {
+    font-size: 20px;
+    margin-top: 4px;
+    display: block;
+  }
+  .boss-card.defeated .boss-avatar::after {
+    content: ' ✓';
+    font-size: 16px;
+    color: var(--green-hp);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(201,168,76,0.2) 0%, rgba(122,92,30,0.3) 100%);
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    font-family: 'Cinzel', serif;
+    font-size: clamp(12px, 2.5vw, 15px);
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 14px 36px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(201,168,76,0.3) 0%, transparent 100%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .btn-primary:hover::before { opacity: 1; }
+  .btn-primary:hover {
+    box-shadow: var(--shadow-gold);
+    transform: translateY(-1px);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  /* ===== INTRO SCREEN ===== */
+  #intro-screen {
+    max-width: 600px;
+    gap: 24px;
+    text-align: center;
+  }
+
+  .intro-avatar-large {
+    font-size: 100px;
+    filter: drop-shadow(0 0 30px rgba(201,168,76,0.6));
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .intro-boss-name {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(20px, 5vw, 36px);
+    background: linear-gradient(180deg, #f0d080 0%, #c9a84c 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .speech-bubble {
+    background: linear-gradient(135deg, rgba(42,21,80,0.95) 0%, rgba(13,6,20,0.98) 100%);
+    border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 16px;
+    padding: 24px 28px;
+    position: relative;
+    font-size: clamp(14px, 3vw, 18px);
+    font-style: italic;
+    color: var(--text-light);
+    box-shadow: var(--shadow-purple), var(--shadow-gold);
+    max-width: 500px;
+  }
+  .speech-bubble::before {
+    content: '"';
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 60px;
+    color: var(--gold);
+    opacity: 0.3;
+    position: absolute;
+    top: -10px;
+    left: 16px;
+    line-height: 1;
+  }
+
+  .boss-stats-preview {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .stat-pill {
+    background: rgba(42,21,80,0.8);
+    border: 1px solid rgba(201,168,76,0.25);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'Cinzel', serif;
+    letter-spacing: 1px;
+  }
+
+  /* ===== BATTLE SCREEN ===== */
+  #battle-screen {
+    max-width: 680px;
+    width: 100%;
+    gap: 12px;
+    padding: 16px;
+    justify-content: flex-start;
+    padding-top: 20px;
+  }
+
+  .battle-header {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .combatant-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(21,13,34,0.8);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 10px;
+    padding: 12px 16px;
+  }
+  .combatant-row.boss-row { border-color: rgba(139,0,0,0.5); }
+
+  .combatant-icon {
+    font-size: 36px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 6px rgba(201,168,76,0.4));
+  }
+
+  .combatant-info { flex: 1; min-width: 0; }
+  .combatant-name {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(11px, 2.5vw, 14px);
+    font-weight: 700;
+    color: var(--gold-light);
+    margin-bottom: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hp-bar-wrap {
+    background: rgba(0,0,0,0.5);
+    border-radius: 4px;
+    height: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.1);
+    position: relative;
+  }
+  .hp-bar {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .hp-bar::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    animation: shimmer 2s infinite;
+  }
+  @keyframes shimmer { to { left: 200%; } }
+
+  .hp-bar.player-hp { background: linear-gradient(90deg, #1a8a4a, #3ddc84); }
+  .hp-bar.boss-hp { background: linear-gradient(90deg, #6b0000, #cc2222); }
+
+  .hp-label {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-bottom: 3px;
+    letter-spacing: 1px;
+  }
+
+  /* Battle arena */
+  .battle-arena {
+    width: 100%;
+    background: linear-gradient(180deg, rgba(42,21,80,0.6) 0%, rgba(13,6,20,0.9) 100%);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 12px;
+    min-height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .battle-arena::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(201,168,76,0.4), transparent);
+  }
+
+  .boss-battle-sprite {
+    font-size: clamp(70px, 18vw, 100px);
+    text-align: center;
+    filter: drop-shadow(0 0 20px rgba(201,168,76,0.4));
+    transition: all 0.3s;
+    user-select: none;
+  }
+  .boss-battle-sprite.shake {
+    animation: shake 0.5s ease;
+  }
+  .boss-battle-sprite.hit-flash {
+    filter: drop-shadow(0 0 20px rgba(255,50,50,0.8)) brightness(1.5);
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-10px) rotate(-3deg); }
+    40% { transform: translateX(10px) rotate(3deg); }
+    60% { transform: translateX(-8px); }
+    80% { transform: translateX(8px); }
+  }
+
+  .player-battle-sprite {
+    font-size: clamp(50px, 12vw, 70px);
+    text-align: center;
+    filter: drop-shadow(0 0 12px rgba(61,220,132,0.4));
+  }
+  .player-battle-sprite.attack-anim {
+    animation: player-attack 0.4s ease;
+  }
+  @keyframes player-attack {
+    0% { transform: translateX(0); }
+    40% { transform: translateX(30px) scale(1.1); }
+    100% { transform: translateX(0) scale(1); }
+  }
+
+  .vs-text {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(16px, 4vw, 24px);
+    color: var(--gold);
+    opacity: 0.6;
+    margin: 0 16px;
+    flex-shrink: 0;
+  }
+
+  .arena-sprites {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  /* Battle log */
+  .battle-log {
+    width: 100%;
+    background: rgba(13,6,20,0.9);
+    border: 1px solid rgba(201,168,76,0.15);
+    border-radius: 8px;
+    padding: 12px 16px;
+    min-height: 60px;
+    font-size: clamp(12px, 2.5vw, 14px);
+    color: var(--text-light);
+    font-style: italic;
+    line-height: 1.5;
+    position: relative;
+  }
+  .battle-log-entry { animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .log-damage { color: #ff6b6b; font-weight: bold; }
+  .log-heal { color: var(--green-hp); }
+  .log-gold { color: var(--gold-light); }
+  .log-system { color: var(--purple-glow); }
+
+  /* Action buttons */
+  .action-panel {
+    width: 100%;
+    display: flex;
+    gap: 12px;
+  }
+
+  .btn-attack {
+    flex: 1;
+    padding: 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Cinzel', serif;
+    font-weight: 700;
+    font-size: clamp(11px, 2.5vw, 14px);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    border: none;
+  }
+
+  .btn-normal-attack {
+    background: linear-gradient(135deg, rgba(90,45,158,0.8) 0%, rgba(42,21,80,0.9) 100%);
+    border: 1px solid rgba(201,168,76,0.4);
+    color: var(--gold-light);
+  }
+  .btn-normal-attack:hover {
+    background: linear-gradient(135deg, rgba(123,63,228,0.8) 0%, rgba(90,45,158,0.9) 100%);
+    box-shadow: var(--shadow-purple);
+    transform: translateY(-2px);
+  }
+
+  .btn-special-attack {
+    background: linear-gradient(135deg, rgba(122,92,30,0.8) 0%, rgba(70,45,5,0.9) 100%);
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+  }
+  .btn-special-attack:hover {
+    background: linear-gradient(135deg, rgba(201,168,76,0.4) 0%, rgba(122,92,30,0.9) 100%);
+    box-shadow: var(--shadow-gold);
+    transform: translateY(-2px);
+  }
+  .btn-attack:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .sp-counter {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+  }
+
+  /* Question modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.active { display: flex; }
+
+  .question-modal {
+    background: linear-gradient(160deg, rgba(42,21,80,0.98) 0%, rgba(13,6,20,0.99) 100%);
+    border: 1px solid rgba(201,168,76,0.5);
+    border-radius: 16px;
+    padding: 28px 24px;
+    max-width: 520px;
+    width: 100%;
+    box-shadow: var(--shadow-gold), var(--shadow-purple), 0 0 60px rgba(0,0,0,0.8);
+    animation: modal-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes modal-in {
+    from { opacity: 0; transform: scale(0.85) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .question-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .question-type-badge {
+    background: rgba(201,168,76,0.15);
+    border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .question-type-badge.special { border-color: var(--purple-glow); color: var(--purple-glow); background: rgba(123,63,228,0.15); }
+
+  .question-text {
+    font-size: clamp(14px, 3vw, 17px);
+    line-height: 1.7;
+    color: var(--text-light);
+    margin-bottom: 22px;
+    padding: 16px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 8px;
+    border-left: 3px solid rgba(201,168,76,0.4);
+  }
+
+  .answer-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .answer-btn {
+    background: rgba(42,21,80,0.8);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--text-light);
+    font-family: 'IM Fell English', serif;
+    font-size: clamp(13px, 2.5vw, 15px);
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-align: center;
+  }
+  .answer-btn:hover {
+    background: rgba(90,45,158,0.6);
+    border-color: var(--gold);
+    color: var(--gold-light);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(201,168,76,0.2);
+  }
+  .answer-btn.correct {
+    background: rgba(61,220,132,0.2) !important;
+    border-color: var(--green-hp) !important;
+    color: var(--green-hp) !important;
+    cursor: default;
+  }
+  .answer-btn.wrong {
+    background: rgba(204,34,34,0.2) !important;
+    border-color: var(--crimson-bright) !important;
+    color: var(--crimson-bright) !important;
+    cursor: default;
+  }
+  .answer-btn:disabled { cursor: default; }
+
+  .open-answer-wrap {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .open-answer-input {
+    flex: 1;
+    background: rgba(13,6,20,0.9);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--text-light);
+    font-family: 'IM Fell English', serif;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .open-answer-input:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201,168,76,0.1); }
+  .open-answer-input.correct { border-color: var(--green-hp); background: rgba(61,220,132,0.1); }
+  .open-answer-input.wrong { border-color: var(--crimson-bright); background: rgba(204,34,34,0.1); }
+
+  .btn-submit {
+    background: linear-gradient(135deg, rgba(201,168,76,0.3) 0%, rgba(122,92,30,0.4) 100%);
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 12px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-submit:hover { box-shadow: var(--shadow-gold); transform: translateY(-1px); }
+
+  .feedback-msg {
+    font-size: 13px;
+    text-align: center;
+    min-height: 20px;
+    font-style: italic;
+    color: var(--text-dim);
+  }
+  .feedback-msg.correct { color: var(--green-hp); }
+  .feedback-msg.wrong { color: var(--crimson-bright); }
+
+  .correct-answer-reveal {
+    font-size: 12px;
+    text-align: center;
+    color: var(--text-dim);
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  /* ===== RESULT SCREEN ===== */
+  #result-screen { gap: 24px; text-align: center; max-width: 500px; }
+
+  .result-icon { font-size: 80px; animation: float 3s ease-in-out infinite; }
+  .result-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(22px, 6vw, 40px);
+    background: linear-gradient(180deg, #f0d080, #c9a84c);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .result-title.defeat {
+    background: linear-gradient(180deg, #ff8888, #cc2222);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .result-quote {
+    font-size: clamp(14px, 3vw, 18px);
+    font-style: italic;
+    color: var(--text-light);
+    max-width: 380px;
+    line-height: 1.6;
+  }
+
+  .btn-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+
+  /* Damage float */
+  .dmg-float {
+    position: fixed;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 24px;
+    font-weight: 900;
+    pointer-events: none;
+    z-index: 200;
+    animation: float-up 1.2s ease-out forwards;
+    text-shadow: 0 0 10px currentColor;
+  }
+  @keyframes float-up {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-80px) scale(0.8); }
+  }
+
+  /* SP dots */
+  .sp-dots { display: flex; gap: 4px; margin-top: 6px; }
+  .sp-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: rgba(85,153,255,0.2);
+    border: 1px solid rgba(85,153,255,0.4);
+    transition: all 0.3s;
+  }
+  .sp-dot.filled { background: var(--blue-sp); border-color: var(--blue-sp); box-shadow: 0 0 6px var(--blue-sp); }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .boss-select-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .answer-options { grid-template-columns: 1fr; }
+    .open-answer-wrap { flex-direction: column; }
+    .btn-submit { width: 100%; }
+    .action-panel { flex-direction: column; }
+    .arena-sprites { gap: 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+
+<!-- TITLE SCREEN -->
+<div id="title-screen" class="screen active">
+  <div class="title-emblem">⚔️</div>
+  <div>
+    <div class="game-title">Math Boss Fight</div>
+    <div class="game-subtitle">Arena da Sabedoria</div>
+  </div>
+  <div class="ornament">✦ ✦ ✦</div>
+  <p style="font-size:clamp(13px,2.5vw,15px); color:var(--text-dim); max-width:380px; text-align:center; line-height:1.6;">
+    Enfrenta os professores em batalhas matemáticas. Resolve as questões para atacar. Erra e sofre as consequências.
+  </p>
+  <div class="boss-select-grid" id="boss-grid"></div>
+  <div style="font-size:11px; color:var(--text-dim); font-style:italic; margin-top:4px;">
+    Derrote os chefes em ordem para desbloquear o próximo
+  </div>
+</div>
+
+<!-- INTRO SCREEN -->
+<div id="intro-screen" class="screen">
+  <div class="intro-avatar-large" id="intro-avatar"></div>
+  <div class="intro-boss-name" id="intro-boss-name"></div>
+  <div class="boss-stats-preview" id="intro-stats"></div>
+  <div class="speech-bubble" id="intro-quote"></div>
+  <button class="btn-primary" id="btn-start-fight">⚔️ &nbsp;Iniciar Batalha</button>
+</div>
+
+<!-- BATTLE SCREEN -->
+<div id="battle-screen" class="screen">
+  <div class="battle-header">
+    <!-- Boss row -->
+    <div class="combatant-row boss-row">
+      <div class="combatant-icon" id="battle-boss-icon"></div>
+      <div class="combatant-info">
+        <div class="combatant-name" id="battle-boss-name"></div>
+        <div class="hp-label">⚔️ VIDA DO CHEFE</div>
+        <div class="hp-bar-wrap">
+          <div class="hp-bar boss-hp" id="boss-hp-bar"></div>
+        </div>
+      </div>
+      <div style="text-align:right; flex-shrink:0;">
+        <div style="font-family:'Cinzel',serif; font-size:12px; color:var(--crimson-bright);" id="boss-hp-text"></div>
+      </div>
+    </div>
+    <!-- Player row -->
+    <div class="combatant-row">
+      <div class="combatant-icon">🧑‍🎓</div>
+      <div class="combatant-info">
+        <div class="combatant-name">Você — Estudante</div>
+        <div class="hp-label">❤️ SUA VIDA</div>
+        <div class="hp-bar-wrap">
+          <div class="hp-bar player-hp" id="player-hp-bar"></div>
+        </div>
+        <div class="sp-dots" id="sp-dots"></div>
+      </div>
+      <div style="text-align:right; flex-shrink:0;">
+        <div style="font-family:'Cinzel',serif; font-size:12px; color:var(--green-hp);" id="player-hp-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Arena -->
+  <div class="battle-arena">
+    <div class="arena-sprites">
+      <div class="player-battle-sprite" id="player-sprite">🧑‍🎓</div>
+      <div class="vs-text">VS</div>
+      <div class="boss-battle-sprite" id="boss-sprite"></div>
+    </div>
+  </div>
+
+  <!-- Log -->
+  <div class="battle-log" id="battle-log">A batalha começa!</div>
+
+  <!-- Actions -->
+  <div class="action-panel">
+    <button class="btn-attack btn-normal-attack" id="btn-attack" onclick="chooseAction('normal')">
+      ⚔️ Atacar
+    </button>
+    <button class="btn-attack btn-special-attack" id="btn-special" onclick="chooseAction('special')">
+      ✨ Ataque Especial
+      <div class="sp-counter" id="sp-label">Carregando SP...</div>
+    </button>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="result-screen" class="screen">
+  <div class="result-icon" id="result-icon"></div>
+  <div class="result-title" id="result-title"></div>
+  <div class="result-quote" id="result-quote"></div>
+  <div class="btn-row">
+    <button class="btn-primary" id="btn-retry" onclick="retryBattle()">↩ Tentar Novamente</button>
+    <button class="btn-primary" id="btn-home" onclick="goHome()">🏠 Início</button>
+  </div>
+</div>
+
+<!-- QUESTION MODAL -->
+<div class="modal-overlay" id="question-modal">
+  <div class="question-modal">
+    <div class="question-header">
+      <span class="question-type-badge" id="q-badge">Ataque</span>
+      <span style="color:var(--text-dim); font-size:12px; font-style:italic;" id="q-subject"></span>
+    </div>
+    <div class="question-text" id="q-text"></div>
+    <div id="q-answer-area"></div>
+    <div class="feedback-msg" id="q-feedback"></div>
+    <div class="correct-answer-reveal" id="q-correct-reveal"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+
+const BOSSES = [
+  {
+    id: 'daniele',
+    name: 'Daniele',
+    title: 'Professora Nordestina',
+    avatar: '👩‍🏫',
+    sprite: '🧑‍🦱',
+    years: '1º ano EM',
+    hp: 120,
+    attack: 18,
+    specialMultiplier: 2,
+    entryQuote: 'Vamo que vamo, bora resolver isso aí!',
+    victoryQuote: 'Oxe, mas tu aprendeu mesmo? Que bom!',
+    defeatQuote: 'Ê menino! Ainda tem muito a aprender, não é?',
+    mechanic: null, // standard
+    questions: [
+      {
+        text: 'Daniele escreve no quadro: "Se x + 7 = 15, qual é o valor de x?" (ela diz que pense devagar)',
+        type: 'multiple',
+        options: ['6', '7', '8', '9'],
+        answer: 2,
+        subject: 'Equações 1º grau'
+      },
+      {
+        text: 'No colégio do Nordeste tinha 3 turmas, cada uma com y alunos. No total são 72. Quanto é y? Aí, pensa bem…',
+        type: 'multiple',
+        options: ['20', '22', '24', '26'],
+        answer: 2,
+        subject: 'Equações 1º grau'
+      },
+      {
+        text: 'Vou te perguntar uma coisinha: qual é o resultado de 3² + 4²?',
+        type: 'multiple',
+        options: ['25', '49', '14', '16'],
+        answer: 0,
+        subject: 'Potenciação'
+      },
+      {
+        text: 'Ei, o conjunto das soluções de |x| = 5 é… (pensa nos dois lados da reta!)',
+        type: 'multiple',
+        options: ['{5}', '{−5}', '{−5, 5}', '{0, 5}'],
+        answer: 2,
+        subject: 'Módulo'
+      },
+      {
+        text: 'Daniele desenha um triângulo retângulo na lousa com catetos 3 e 4. Qual é a hipotenusa?',
+        type: 'multiple',
+        options: ['5', '6', '7', '√7'],
+        answer: 0,
+        subject: 'Pitágoras'
+      },
+      {
+        text: 'Aff, ela escreve: "Simplifique: (2x²) × (3x³)". Bora!',
+        type: 'multiple',
+        options: ['5x⁵', '6x⁵', '6x⁶', '5x⁶'],
+        answer: 1,
+        subject: 'Monomios'
+      },
+      {
+        text: 'Daniele pergunta: "Qual o mínimo múltiplo comum de 4 e 6?"',
+        type: 'multiple',
+        options: ['12', '24', '6', '18'],
+        answer: 0,
+        subject: 'MMC'
+      },
+    ]
+  },
+  {
+    id: 'ednalva',
+    name: 'Ednalva',
+    title: 'Professora Certeira',
+    avatar: '👩‍💼',
+    sprite: '🧑‍🦳',
+    years: '1º e 2º ano EM',
+    hp: 160,
+    attack: 22,
+    specialMultiplier: 2,
+    entryQuote: 'Relaxa, respira. Vai doer um pouquinho.',
+    victoryQuote: 'Olha só, você aprendeu. Fico feliz.',
+    defeatQuote: 'Cada erro é uma lição. Mas hoje a lição foi cara.',
+    mechanic: 'escalate', // mais dano a cada erro
+    questions: [
+      {
+        text: 'Ednalva olha nos seus olhos: "Qual é a fórmula da bhaskara?" Sem enrolação.',
+        type: 'multiple',
+        options: ['x = (−b ± √Δ) / 2a', 'x = (b ± √Δ) / 2a', 'x = (−b ± Δ) / 2a', 'x = (b² − 4ac) / a'],
+        answer: 0,
+        subject: 'Fórmula de Bhaskara'
+      },
+      {
+        text: 'Ela sussurra: "Resolva x² − 5x + 6 = 0. Quais são as raízes?"',
+        type: 'multiple',
+        options: ['2 e 3', '1 e 6', '−2 e −3', '3 e 4'],
+        answer: 0,
+        subject: 'Equações 2º grau'
+      },
+      {
+        text: 'Ednalva desenha uma PA no quadro: 2, 5, 8, 11, … Qual é o 10º termo?',
+        type: 'multiple',
+        options: ['27', '29', '30', '32'],
+        answer: 1,
+        subject: 'Progressão Aritmética'
+      },
+      {
+        text: 'Com calma ela pergunta: "Uma função f(x) = 2x + 3. Quanto é f(4)?"',
+        type: 'multiple',
+        options: ['10', '11', '12', '13'],
+        answer: 1,
+        subject: 'Função do 1º grau'
+      },
+      {
+        text: 'Ela sorri levemente: "Quantos elementos tem o conjunto A ∩ B se A = {1,2,3,4} e B = {3,4,5,6}?"',
+        type: 'multiple',
+        options: ['1', '2', '3', '4'],
+        answer: 1,
+        subject: 'Conjuntos'
+      },
+      {
+        text: 'Ednalva escreve: "Qual é o discriminante Δ de x² − 6x + 9 = 0?"',
+        type: 'multiple',
+        options: ['0', '9', '−9', '36'],
+        answer: 0,
+        subject: 'Discriminante'
+      },
+      {
+        text: 'Ela aponta: "Em uma PG com razão 2 e primeiro termo 3, qual é o 4º termo?"',
+        type: 'multiple',
+        options: ['12', '24', '48', '6'],
+        answer: 1,
+        subject: 'Progressão Geométrica'
+      },
+    ]
+  },
+  {
+    id: 'ricardo',
+    name: 'Ricardo',
+    title: 'Prof. do Forms',
+    avatar: '👨‍💻',
+    sprite: '🧔',
+    years: '1º ao 3º ano EM',
+    hp: 200,
+    attack: 25,
+    specialMultiplier: 2,
+    entryQuote: 'Abre o forms aí. Sem cola.',
+    victoryQuote: 'Parabéns. A nota é merecida.',
+    defeatQuote: 'Resposta incorreta. Reprovado.',
+    mechanic: null,
+    questions: [
+      {
+        text: '[FORMS - Questão 01] Qual é o valor de x na equação 2x − 3 = 7?',
+        type: 'multiple',
+        options: ['(A) 3', '(B) 4', '(C) 5', '(D) 6'],
+        answer: 2,
+        subject: 'Equação 1º grau'
+      },
+      {
+        text: '[FORMS - Questão 02] Resolva: x² − x − 6 = 0. Quais são as raízes?',
+        type: 'multiple',
+        options: ['(A) 3 e −2', '(B) −3 e 2', '(C) 6 e −1', '(D) 2 e 3'],
+        answer: 0,
+        subject: 'Equação 2º grau'
+      },
+      {
+        text: '[FORMS - Questão 03] Qual equação representa x³ − 8 = 0?',
+        type: 'multiple',
+        options: ['(A) x = 2', '(B) x = 4', '(C) x = −2', '(D) x = 8'],
+        answer: 0,
+        subject: 'Equação 3º grau simples'
+      },
+      {
+        text: '[FORMS - Questão 04] Se log₂(8) = x, quanto é x?',
+        type: 'multiple',
+        options: ['(A) 2', '(B) 3', '(C) 4', '(D) 8'],
+        answer: 1,
+        subject: 'Logaritmo'
+      },
+      {
+        text: '[FORMS - Questão 05] Dado f(x) = x² − 4, qual o valor de f(−3)?',
+        type: 'multiple',
+        options: ['(A) 5', '(B) 13', '(C) −13', '(D) 7'],
+        answer: 0,
+        subject: 'Função quadrática'
+      },
+      {
+        text: '[FORMS - Questão 06] Resolva o sistema: x + y = 10 e x − y = 4. Quanto é x?',
+        type: 'multiple',
+        options: ['(A) 3', '(B) 6', '(C) 7', '(D) 8'],
+        answer: 2,
+        subject: 'Sistema de equações'
+      },
+      {
+        text: '[FORMS - Questão 07] Quais são as raízes de x³ − 6x² + 11x − 6 = 0? (Dica: tente x=1)',
+        type: 'multiple',
+        options: ['(A) 1, 2 e 3', '(B) 1, 3 e 6', '(C) 2, 3 e 6', '(D) −1, −2 e −3'],
+        answer: 0,
+        subject: 'Equação 3º grau'
+      },
+    ]
+  },
+  {
+    id: 'marcao',
+    name: 'Marcão',
+    title: 'O Definitivo',
+    avatar: '👨‍🏫',
+    sprite: '🧓',
+    years: '3º ano EM',
+    hp: 280,
+    attack: 35,
+    specialMultiplier: 2,
+    entryQuote: 'Senta aí. Vai ser longo.',
+    victoryQuote: 'Agora você aprendeu. Nunca mais esquece.',
+    defeatQuote: 'Errou? Recomeça. Aqui não tem atalho.',
+    mechanic: 'reset', // errou = reseta a batalha
+    questions: [
+      {
+        text: 'Marcão cruza os braços: "Dada f(x) = ln(x), qual é f\'(x)?"',
+        type: 'multiple',
+        options: ['ln(x)', '1/x', 'e^x', 'x·ln(x)'],
+        answer: 1,
+        subject: 'Derivada / Logaritmo natural'
+      },
+      {
+        text: 'Ele escreve devagar: "Qual é a probabilidade de tirar dois 6s seguidos num dado não viciado?"',
+        type: 'multiple',
+        options: ['1/6', '1/12', '1/36', '1/18'],
+        answer: 2,
+        subject: 'Probabilidade'
+      },
+      {
+        text: 'Marcão aponta para o quadro: "Calcule log₃(81)."',
+        type: 'multiple',
+        options: ['2', '3', '4', '9'],
+        answer: 2,
+        subject: 'Logaritmo'
+      },
+      {
+        text: 'Ele sorri: "Qual é a distância entre os pontos A(1,2) e B(4,6)?"',
+        type: 'multiple',
+        options: ['3', '4', '5', '7'],
+        answer: 2,
+        subject: 'Geometria Analítica'
+      },
+      {
+        text: 'Marcão olha fixo: "Uma função f(x) = 2^x. Quanto é f(5)?"',
+        type: 'multiple',
+        options: ['10', '25', '32', '64'],
+        answer: 2,
+        subject: 'Função exponencial'
+      },
+      {
+        text: 'Ele se levanta: "Num triângulo de lados 5, 12 e 13, o maior ângulo é…"',
+        type: 'multiple',
+        options: ['45°', '60°', '90°', '120°'],
+        answer: 2,
+        subject: 'Triângulo retângulo / Pitágoras'
+      },
+      {
+        text: 'Questão final de Marcão: "A soma dos inteiros de 1 a 100 é?"',
+        type: 'multiple',
+        options: ['4950', '5000', '5050', '5100'],
+        answer: 2,
+        subject: 'PA / Gauss'
+      },
+    ]
+  }
+];
+
+// ============================================================
+// STATE
+// ============================================================
+
+const MAX_HP_PLAYER = 150;
+const MAX_SP = 3; // special charges needed
+
+let state = {
+  defeatedBosses: JSON.parse(localStorage.getItem('mf_defeated') || '[]'),
+  currentBossIndex: 0,
+  playerHP: MAX_HP_PLAYER,
+  bossHP: 0,
+  bossMaxHP: 0,
+  sp: 0,
+  pendingAction: null,
+  usedQuestions: [],
+  errorsThisFight: 0,   // for Ednalva
+  battling: false,
+};
+
+// ============================================================
+// UTILS
+// ============================================================
+
+function saveDefeated() {
+  localStorage.setItem('mf_defeated', JSON.stringify(state.defeatedBosses));
+}
+
+function getRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function getQuestion(bossIndex) {
+  const q = BOSSES[bossIndex].questions;
+  let unused = q.filter((_, i) => !state.usedQuestions.includes(i));
+  if (!unused.length) { state.usedQuestions = []; unused = q; }
+  const picked = getRandom(unused.map((_, i) => i).filter(i => !state.usedQuestions.includes(i)));
+  state.usedQuestions.push(picked);
+  return { q: q[picked], idx: picked };
+}
+
+function showDmgFloat(text, color, x, y) {
+  const el = document.createElement('div');
+  el.className = 'dmg-float';
+  el.textContent = text;
+  el.style.color = color;
+  el.style.left = (x - 30) + 'px';
+  el.style.top = (y - 40) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+
+// ============================================================
+// SCREEN MANAGEMENT
+// ============================================================
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ============================================================
+// TITLE SCREEN
+// ============================================================
+
+function renderTitle() {
+  const grid = document.getElementById('boss-grid');
+  grid.innerHTML = '';
+  BOSSES.forEach((boss, i) => {
+    const defeated = state.defeatedBosses.includes(boss.id);
+    const locked = i > 0 && !state.defeatedBosses.includes(BOSSES[i-1].id);
+    const card = document.createElement('div');
+    card.className = 'boss-card' + (locked ? ' locked' : '') + (defeated ? ' defeated' : '');
+    card.innerHTML = `
+      <span class="boss-avatar">${boss.avatar}</span>
+      <div class="boss-name">${boss.name}</div>
+      <div class="boss-year">${boss.years}</div>
+      ${locked ? '<span class="boss-lock-icon">🔒</span>' : defeated ? '<span class="boss-lock-icon" style="color:var(--green-hp)">✓ Derrotado</span>' : ''}
+    `;
+    if (!locked) {
+      card.addEventListener('click', () => openIntro(i));
+    }
+    grid.appendChild(card);
+  });
+  showScreen('title-screen');
+}
+
+// ============================================================
+// INTRO SCREEN
+// ============================================================
+
+function openIntro(bossIndex) {
+  state.currentBossIndex = bossIndex;
+  const boss = BOSSES[bossIndex];
+  document.getElementById('intro-avatar').textContent = boss.avatar;
+  document.getElementById('intro-boss-name').textContent = boss.name + ' — ' + boss.title;
+  document.getElementById('intro-quote').textContent = boss.entryQuote;
+  document.getElementById('intro-stats').innerHTML = `
+    <div class="stat-pill">❤️ Vida: ${boss.hp}</div>
+    <div class="stat-pill">⚔️ Ataque: ${boss.attack}</div>
+    <div class="stat-pill">📚 ${boss.years}</div>
+    ${boss.mechanic === 'reset' ? '<div class="stat-pill" style="border-color:var(--crimson-bright);color:var(--crimson-bright)">⚠️ ERRO = RESET</div>' : ''}
+    ${boss.mechanic === 'escalate' ? '<div class="stat-pill" style="border-color:#ff8855;color:#ff8855">📈 Dano escala com erros</div>' : ''}
+  `;
+  document.getElementById('btn-start-fight').onclick = () => startBattle(bossIndex);
+  showScreen('intro-screen');
+}
+
+// ============================================================
+// BATTLE SCREEN
+// ============================================================
+
+function startBattle(bossIndex) {
+  const boss = BOSSES[bossIndex];
+  state.playerHP = MAX_HP_PLAYER;
+  state.bossHP = boss.hp;
+  state.bossMaxHP = boss.hp;
+  state.sp = 0;
+  state.usedQuestions = [];
+  state.errorsThisFight = 0;
+  state.battling = true;
+
+  document.getElementById('battle-boss-icon').textContent = boss.avatar;
+  document.getElementById('battle-boss-name').textContent = boss.name + ' — ' + boss.title;
+  document.getElementById('boss-sprite').textContent = boss.avatar;
+  updateHPBars();
+  updateSP();
+  setLog(`${boss.name}: "${boss.entryQuote}"`);
+  enableActions();
+  showScreen('battle-screen');
+}
+
+function updateHPBars() {
+  const boss = BOSSES[state.currentBossIndex];
+  const bossPercent = Math.max(0, (state.bossHP / state.bossMaxHP) * 100);
+  const playerPercent = Math.max(0, (state.playerHP / MAX_HP_PLAYER) * 100);
+  document.getElementById('boss-hp-bar').style.width = bossPercent + '%';
+  document.getElementById('player-hp-bar').style.width = playerPercent + '%';
+  document.getElementById('boss-hp-text').textContent = `${Math.max(0,state.bossHP)} / ${state.bossMaxHP}`;
+  document.getElementById('player-hp-text').textContent = `${Math.max(0,state.playerHP)} / ${MAX_HP_PLAYER}`;
+}
+
+function updateSP() {
+  document.getElementById('sp-label').textContent = `${state.sp}/${MAX_SP} acertos carregados`;
+  const dots = document.getElementById('sp-dots');
+  dots.innerHTML = '';
+  for (let i = 0; i < MAX_SP; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'sp-dot' + (i < state.sp ? ' filled' : '');
+    dots.appendChild(dot);
+  }
+  document.getElementById('btn-special').disabled = state.sp < MAX_SP;
+}
+
+function setLog(msg, type = '') {
+  const log = document.getElementById('battle-log');
+  log.innerHTML = `<span class="battle-log-entry ${type}">${msg}</span>`;
+}
+
+function enableActions() {
+  document.getElementById('btn-attack').disabled = false;
+  document.getElementById('btn-special').disabled = state.sp < MAX_SP;
+}
+function disableActions() {
+  document.getElementById('btn-attack').disabled = true;
+  document.getElementById('btn-special').disabled = true;
+}
+
+function chooseAction(type) {
+  if (!state.battling) return;
+  state.pendingAction = type;
+  disableActions();
+  const { q } = getQuestion(state.currentBossIndex);
+  showQuestion(q, type);
+}
+
+// ============================================================
+// QUESTION MODAL
+// ============================================================
+
+function showQuestion(q, actionType) {
+  document.getElementById('q-badge').textContent = actionType === 'special' ? '✨ Ataque Especial' : '⚔️ Ataque';
+  document.getElementById('q-badge').className = 'question-type-badge' + (actionType === 'special' ? ' special' : '');
+  document.getElementById('q-subject').textContent = q.subject;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-feedback').textContent = '';
+  document.getElementById('q-feedback').className = 'feedback-msg';
+  document.getElementById('q-correct-reveal').textContent = '';
+
+  const area = document.getElementById('q-answer-area');
+  area.innerHTML = '';
+
+  // Multiple choice (all questions currently are multiple)
+  const grid = document.createElement('div');
+  grid.className = 'answer-options';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => resolveAnswer(i, q, area));
+    grid.appendChild(btn);
+  });
+  area.appendChild(grid);
+
+  document.getElementById('question-modal').classList.add('active');
+}
+
+function resolveAnswer(chosen, q, area) {
+  const btns = area.querySelectorAll('.answer-btn');
+  btns.forEach(b => b.disabled = true);
+  btns.forEach((b, i) => {
+    if (i === q.answer) b.classList.add('correct');
+    else if (i === chosen) b.classList.add('wrong');
+  });
+
+  const correct = chosen === q.answer;
+  const feedback = document.getElementById('q-feedback');
+  feedback.textContent = correct ? '✅ Correto!' : `❌ Errado! A resposta era: ${q.options[q.answer]}`;
+  feedback.className = 'feedback-msg ' + (correct ? 'correct' : 'wrong');
+
+  setTimeout(() => {
+    document.getElementById('question-modal').classList.remove('active');
+    processResult(correct);
+  }, 1400);
+}
+
+// ============================================================
+// BATTLE LOGIC
+// ============================================================
+
+function processResult(correct) {
+  const boss = BOSSES[state.currentBossIndex];
+  const action = state.pendingAction;
+
+  if (correct) {
+    // Player attacks
+    let dmg = Math.floor(20 + Math.random() * 15); // 20-34
+    if (action === 'special') {
+      dmg = Math.floor(dmg * boss.specialMultiplier);
+      state.sp = 0;
+      setLog(`✨ Ataque Especial! Você causa <b style="color:var(--gold-light)">${dmg} de dano</b> em ${boss.name}!`, 'log-gold');
+    } else {
+      state.sp = Math.min(MAX_SP, state.sp + 1);
+      setLog(`⚔️ Acertou! Você causa <b style="color:var(--gold-light)">${dmg} de dano</b> em ${boss.name}!`, 'log-gold');
+    }
+
+    state.bossHP -= dmg;
+
+    // Sprite animation
+    const sprite = document.getElementById('boss-sprite');
+    sprite.classList.add('shake', 'hit-flash');
+    const pSprite = document.getElementById('player-sprite');
+    pSprite.classList.add('attack-anim');
+
+    // Float damage
+    const rect = sprite.getBoundingClientRect();
+    showDmgFloat(`-${dmg}`, '#ff4444', rect.left + rect.width/2, rect.top);
+
+    setTimeout(() => {
+      sprite.classList.remove('shake', 'hit-flash');
+      pSprite.classList.remove('attack-anim');
+    }, 600);
+
+    updateHPBars();
+    updateSP();
+
+    if (state.bossHP <= 0) {
+      setTimeout(() => endBattle(true), 600);
+      return;
+    }
+  } else {
+    // Boss attacks
+    state.errorsThisFight++;
+    let dmg = boss.attack;
+
+    // Ednalva mechanic: escalate damage
+    if (boss.mechanic === 'escalate') {
+      dmg = Math.floor(dmg * (1 + (state.errorsThisFight - 1) * 0.3));
+    }
+
+    dmg = Math.floor(dmg + Math.random() * 10);
+    state.playerHP -= dmg;
+
+    // Marcão mechanic: reset on error
+    if (boss.mechanic === 'reset') {
+      setLog(`💀 Errou! ${boss.name}: "Recomeça. Sem atalho." — A vida do chefe voltou ao máximo!`, 'log-damage');
+      updateHPBars();
+      setTimeout(() => {
+        state.bossHP = state.bossMaxHP;
+        state.playerHP -= dmg; // still take dmg
+        setLog(`🔄 ${boss.name} recuperou toda a vida! Você perdeu ${dmg} de vida.`, 'log-damage');
+        updateHPBars();
+        if (state.playerHP <= 0) {
+          setTimeout(() => endBattle(false), 600);
+        } else {
+          enableActions();
+        }
+      }, 1000);
+      const pRect = document.getElementById('player-sprite').getBoundingClientRect();
+      showDmgFloat(`-${dmg}`, '#cc2222', pRect.left + pRect.width/2, pRect.top);
+      updateHPBars();
+      return;
+    }
+
+    setLog(`💀 Errou! ${boss.name} te ataca causando <b style="color:var(--crimson-bright)">${dmg} de dano</b>!`, 'log-damage');
+
+    const pSprite = document.getElementById('player-sprite');
+    const pRect = pSprite.getBoundingClientRect();
+    showDmgFloat(`-${dmg}`, '#cc2222', pRect.left + pRect.width/2, pRect.top);
+
+    updateHPBars();
+    updateSP();
+
+    if (state.playerHP <= 0) {
+      setTimeout(() => endBattle(false), 600);
+      return;
+    }
+  }
+
+  enableActions();
+}
+
+// ============================================================
+// END BATTLE
+// ============================================================
+
+function endBattle(victory) {
+  state.battling = false;
+  disableActions();
+
+  const boss = BOSSES[state.currentBossIndex];
+
+  if (victory) {
+    if (!state.defeatedBosses.includes(boss.id)) {
+      state.defeatedBosses.push(boss.id);
+      saveDefeated();
+    }
+    document.getElementById('result-icon').textContent = '🏆';
+    document.getElementById('result-title').textContent = 'Vitória!';
+    document.getElementById('result-title').className = 'result-title';
+    document.getElementById('result-quote').textContent = `${boss.name}: "${boss.victoryQuote}"`;
+    document.getElementById('btn-home').style.display = '';
+
+    // Next boss available?
+    const nextIdx = state.currentBossIndex + 1;
+    const retryBtn = document.getElementById('btn-retry');
+    if (nextIdx < BOSSES.length) {
+      retryBtn.textContent = '▶ Próxima Batalha';
+      retryBtn.onclick = () => openIntro(nextIdx);
+    } else {
+      retryBtn.textContent = '🎉 Jogar Novamente';
+      retryBtn.onclick = () => { state.defeatedBosses = []; saveDefeated(); renderTitle(); };
+    }
+  } else {
+    document.getElementById('result-icon').textContent = '💀';
+    document.getElementById('result-title').textContent = 'Derrota';
+    document.getElementById('result-title').className = 'result-title defeat';
+    document.getElementById('result-quote').textContent = `${boss.name}: "${boss.defeatQuote}"`;
+    document.getElementById('btn-retry').textContent = '↩ Tentar Novamente';
+    document.getElementById('btn-retry').onclick = () => retryBattle();
+  }
+
+  showScreen('result-screen');
+}
+
+function retryBattle() {
+  startBattle(state.currentBossIndex);
+}
+
+function goHome() {
+  renderTitle();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+
+renderTitle();
+</script>
+</body>
+</html>
